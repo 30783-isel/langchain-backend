@@ -1,0 +1,3 @@
+Python é uma linguagem de programação de alto nível criada por Guido van Rossum em 1991.
+LangChain é uma biblioteca em Python que ajuda a construir aplicações com LLMs.
+Ollama permite correr modelos LLM localmente de forma gratuita.

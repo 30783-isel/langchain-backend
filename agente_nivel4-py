@@ -1,0 +1,118 @@
+from langchain_ollama import OllamaLLM
+from duckduckgo_search import DDGS
+from langchain_experimental.tools import PythonREPLTool
+from langchain_core.tools import Tool
+
+# LLM local
+llm = OllamaLLM(model="gpt-oss:120b-cloud")
+
+# Ferramenta de pesquisa web
+def pesquisa_web_func(query: str) -> str:
+    """Pesquisa na internet usando DuckDuckGo."""
+    try:
+        with DDGS() as ddgs:
+            resultados = list(ddgs.text(query, max_results=3))
+            if not resultados:
+                return "Nenhum resultado encontrado."
+            texto = "\n".join([f"{r['title']}: {r['body']}" for r in resultados])
+            return texto
+    except Exception as e:
+        return f"Erro na pesquisa: {str(e)}"
+
+# Calculadora Python
+def calculadora_func(expressao: str) -> str:
+    """Executa cálculos Python."""
+    try:
+        resultado = eval(expressao.strip())
+        return str(resultado)
+    except Exception as e:
+        return f"Erro no cálculo: {str(e)}"
+
+# Ferramentas disponíveis
+ferramentas = {
+    "PesquisaWeb": pesquisa_web_func,
+    "Calculadora": calculadora_func
+}
+
+# Agente manual simples
+def agente_com_ferramentas(pergunta: str) -> str:
+    """Agente que decide qual ferramenta usar."""
+    
+    # Passo 1: Decidir qual ferramenta usar
+    prompt_decisao = f"""Você tem acesso a estas ferramentas:
+- PesquisaWeb: para pesquisar informações atuais na internet
+- Calculadora: para fazer cálculos matemáticos
+- Nenhuma: se não precisar de ferramentas
+
+Pergunta: {pergunta}
+
+Qual ferramenta você precisa usar? Responda APENAS com: PesquisaWeb, Calculadora ou Nenhuma"""
+    
+    decisao = llm.invoke(prompt_decisao).strip()
+    print(f"🤔 Ferramenta escolhida: {decisao}")
+    
+    # Passo 2: Se precisar de ferramenta, extrair o input
+    if "PesquisaWeb" in decisao:
+        prompt_input = f"""Extraia os termos de pesquisa para: {pergunta}
+Responda APENAS com os termos, sem explicações."""
+        
+        input_ferramenta = llm.invoke(prompt_input).strip()
+        print(f"🔍 Pesquisando: {input_ferramenta}")
+        
+        resultado_ferramenta = pesquisa_web_func(input_ferramenta)
+        print(f"📄 Resultados obtidos")
+        
+        # Passo 3: Gerar resposta final com o resultado
+        prompt_final = f"""Pergunta: {pergunta}
+
+Resultados da pesquisa:
+{resultado_ferramenta}
+
+Responda de forma útil e concisa:"""
+        
+        return llm.invoke(prompt_final)
+    
+    elif "Calculadora" in decisao:
+        prompt_input = f"""Extraia a expressão matemática para calcular: {pergunta}
+Responda APENAS com a expressão (ex: 5+7, 10*3)."""
+        
+        input_ferramenta = llm.invoke(prompt_input).strip()
+        print(f"🔢 Calculando: {input_ferramenta}")
+        
+        resultado_ferramenta = calculadora_func(input_ferramenta)
+        print(f"✅ Resultado: {resultado_ferramenta}")
+        
+        return f"O resultado de {input_ferramenta} é {resultado_ferramenta}"
+    
+    else:
+        # Sem ferramentas
+        print(f"🧠 Respondendo diretamente...")
+        return llm.invoke(f"Responda de forma útil: {pergunta}")
+
+# Loop de interação
+def main():
+    print("="*80)
+    print("Agente Inteligente (LLM + Ferramentas)")
+    print("Escreve 'sair' para terminar.")
+    print("="*80 + "\n")
+    
+    while True:
+        pergunta = input("Pergunta: ")
+        if pergunta.lower() == "sair":
+            print("Até à próxima!")
+            break
+        
+        print()
+        try:
+            resposta = agente_com_ferramentas(pergunta)
+            print("\n✅ Resposta:", resposta, "\n")
+            print("-" * 80)
+        except KeyboardInterrupt:
+            print("\n\nInterrompido. Até à próxima!")
+            break
+        except Exception as e:
+            print(f"\n❌ Erro: {e}\n")
+            print("-" * 80)
+
+if __name__ == "__main__":
+    main()

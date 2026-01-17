@@ -1,0 +1,16 @@
+# Criar pasta do projeto
+mkdir crypto-trading-agent
+cd crypto-trading-agent
+
+# Criar ambiente virtual
+python -m venv venv
+venv\Scripts\activate  # Windows
+# ou: source venv/bin/activate  # Linux/Mac
+
+# Instalar dependências
+pip install fastapi uvicorn langchain-ollama duckduckgo-search requests pydantic
+
+# Salvar o código backend como: main.py
+
+# Executar servidor
+uvicorn main:app --reload --port 8000
